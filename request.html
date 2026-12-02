@@ -15,10 +15,18 @@
 <div class="trap" aria-hidden="true"><label>Сайт<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <label class="consent"><input name="consent" type="checkbox" required><span>Разрешаю передать указанные данные оператору VNCash для ответа на эту заявку.</span></label>
 <button type="submit">Отправить заявку</button><p id="status" role="status" aria-live="polite"></p>
-</form><footer>Можно написать напрямую: <a href="https://t.me/krisanqi">Telegram</a> · <a href="https://wa.me/84935925904">WhatsApp</a><br>Актуальные курсы: <a href="https://t.me/vncash_danang">VNCash в Telegram</a></footer></main>
+</form><footer>Можно написать напрямую: <a href="https://t.me/vncash_danang">Telegram</a> · <a href="https://wa.me/84935925904">WhatsApp</a><br>Актуальные курсы: <a href="https://t.me/vncash_danang">VNCash в Telegram</a></footer></main>
 <script>
 const form=document.getElementById('request'),status=document.getElementById('status'),button=form.querySelector('button');
 let nonce=crypto.randomUUID(),submitted=false;
+const params=new URLSearchParams(location.search);
+const direction=params.get('direction') || (params.get('currency') ? params.get('currency')+' → VND' : '');
+if ([...form.elements.direction.options].some(option=>option.value===direction)) form.elements.direction.value=direction;
+const amount=params.get('amount') || '';
+if (/^\d{1,12}(?:[.,]\d{1,8})?$/.test(amount) && Number(amount.replace(',','.'))>0) form.elements.amount.value=amount;
+const city=params.get('city');
+if(city) form.elements.city.value=city.slice(0,80);
+
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(submitted)return;button.disabled=true;status.className='';status.textContent='Отправляем заявку…';
  const data=Object.fromEntries(new FormData(form));data.consent=form.elements.consent.checked;data.nonce=nonce;

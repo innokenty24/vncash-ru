@@ -23,6 +23,26 @@ const amountTo = document.getElementById('amountTo');
 const calcRate = document.getElementById('calcRate');
 const updatedEl = document.getElementById('ratesUpdated');
 
+// Carry the selected operation into the request; never claim a confirmed deal.
+const exchangeParams = new URLSearchParams(location.search);
+if (Object.hasOwn(RATES, exchangeParams.get('currency'))) currencyFrom.value = exchangeParams.get('currency');
+if (/^\d{1,12}(?:[.,]\d{1,8})?$/.test(exchangeParams.get('amount') || '')) amountFrom.value = exchangeParams.get('amount').replace(',', '.');
+function updateRequestLinks(code, amount) {
+  const request = new URL('/request.html', location.origin);
+  request.searchParams.set('direction', code + ' → VND');
+  if (amount > 0 && Number.isFinite(amount)) request.searchParams.set('amount', String(amount));
+  const city = location.pathname.startsWith('/danang/') ? 'Дананг' : location.pathname.startsWith('/nhatrang/') ? 'Нячанг' : exchangeParams.get('city');
+  if (city) request.searchParams.set('city', city.slice(0,80));
+  for (const key of ['utm_source','utm_medium','utm_content','source']) {
+    const value = exchangeParams.get(key);
+    if (value) request.searchParams.set(key,value.slice(0,160));
+  }
+  document.querySelectorAll('[data-exchange-request]').forEach(a => { a.href = request.href; });
+  const text = `Здравствуйте! Нужен обмен ${amount} ${code} → VND${city ? ', город: ' + city : ''}. Прошу подтвердить курс и способ получения. Пишу с VNCash.`;
+  document.querySelectorAll('[data-exchange-whatsapp]').forEach(a => { a.href = 'https://wa.me/84935925904?text=' + encodeURIComponent(text); });
+}
+
+
 function formatVND(n) {
   return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Math.round(n));
 }
@@ -87,6 +107,7 @@ function recalc() {
   const gross = amt * rate;
   const fee = getFee(code, amt);
   const net = Math.max(0, gross - fee);
+  updateRequestLinks(code, amt);
   amountTo.value = formatVND(net) + ' ₫';
 
   if (fee > 0 && amt > 0) {
